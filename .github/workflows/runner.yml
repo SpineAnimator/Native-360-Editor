@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SpineAnimator/spine-animator-private
-          ref: 76b25424fc116894e1482781d51ea64ffddfd203
+          ref: 4f3b0004a5ff2d1023e2b3cf71dbe2836364baeb
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: private-upload-policy
           persist-credentials: false
@@ -201,7 +201,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SpineAnimator/spine-animator-private
-          ref: 857f6cdf62084500bdc14a839e6f14a24f6629f8
+          ref: 8a844f0c527a49d3869cacba206584a538fa6c6b
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: private-assets
           persist-credentials: false
