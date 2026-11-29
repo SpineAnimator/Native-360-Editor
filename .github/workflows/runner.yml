@@ -8,6 +8,13 @@ on:
     paths:
       - .github/workflows/runner.yml
   workflow_dispatch:
+    inputs:
+      confirm_live_archive_write:
+        description: 'Explicitly authorize a live synthetic owner-record write to the production archive'
+        required: true
+        type: choice
+        options: [no, yes]
+        default: no
   repository_dispatch:
     types: [native-360-editor]
 permissions:
@@ -27,7 +34,8 @@ jobs:
 
   archive-owner-isolation-smoke:
     # This uses synthetic fingerprints only; never uploads PSD pixels or user projects.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # This test writes a synthetic record to the live production archive; never run on PRs or by default.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_archive_write == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -98,7 +106,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SpineAnimator/spine-animator-private
-          ref: b7fae91d10fc3118fdf19cf72803cad3e2a1fde7
+          ref: 9e1ecb9a8c818c3d67d5befaff6b8037fa2cc133
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: private-motion-history
           sparse-checkout: |
@@ -150,7 +158,120 @@ jobs:
       - name: Run SA DAG, adapter and Edge Runtime regression tests
         working-directory: private-sa-agent
         run: node --test tests/sa-agent.test.cjs tests/sa-production-adapters.test.cjs tests/sa-edge-runtime.test.cjs
+      - name: Run the complete private repository test suite
+        working-directory: private-sa-agent
+        run: npm test
 
+
+  private-public-assets-security-tests:
+    # Public Actions runner; checks both stacked security PRs on their combined final head.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpineAnimator/spine-animator-private
+          ref: 9a426a9e02d40fb85450bd30653291371c7a763a
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: private-assets
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: private-assets/package-lock.json
+      - name: Install locked private-source dependencies
+        working-directory: private-assets
+        run: npm ci
+      - name: Run public asset policy and raster-signature regressions
+        working-directory: private-assets
+        run: node --test tests/app.test.cjs tests/asset-transport.test.cjs tests/asset-upload-client.test.cjs tests/archive-handler.test.cjs
+      - name: Run complete private repository test suite
+        working-directory: private-assets
+        run: npm test
+
+  private-2spine-mcp-contract-tests:
+    # Offline contract/unit checks only; no live MCP or PSD service is called.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpineAnimator/spine-animator-private
+          ref: a7feeede228e99d0bde3b4e1b66ee5baf4ccb607
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: private-2spine
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: private-2spine/package-lock.json
+      - name: Install locked private-source dependencies
+        working-directory: private-2spine
+        run: npm ci
+      - name: Check live acceptance test syntax without invoking external services
+        working-directory: private-2spine
+        run: node --check tests/live-mcp-real-psd.mjs && node --check tests/live-mcp-source.mjs && node --check tests/mcp-streamable-http-live.mjs
+      - name: Run complete offline private repository suite
+        working-directory: private-2spine
+        run: npm test
+
+  private-event-fabric-tests:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpineAnimator/spine-animator-private
+          ref: 9f723d2cfde8609c1c1e49b4f443b7e3178ad4cb
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: private-event-fabric
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: private-event-fabric/package-lock.json
+      - name: Install locked private-source dependencies
+        working-directory: private-event-fabric
+        run: npm ci
+      - name: Run isolated command/feedback transport regressions
+        working-directory: private-event-fabric
+        run: node --test tests/sa-event-fabric.test.cjs tests/sa-edge-runtime.test.cjs tests/sa-agent.test.cjs
+      - name: Run complete private repository test suite
+        working-directory: private-event-fabric
+        run: npm test
+
+  private-spineshine-tests:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpineAnimator/spine-animator-private
+          ref: 9755fecb959da046f6f75e5541e1c372561012f3
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: private-spineshine
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: private-spineshine/package-lock.json
+      - name: Install locked private-source dependencies
+        working-directory: private-spineshine
+        run: npm ci
+      - name: Run masked SpineShine and orchestration regressions
+        working-directory: private-spineshine
+        run: node --test tests/spine-shine.test.cjs tests/spine-shine-art-direction.test.cjs tests/sa-agent-shine-bridge.test.cjs tests/sa-agent.test.cjs tests/sa-agent-runtime.test.cjs tests/sa-production-adapters.test.cjs
+      - name: Run complete private repository test suite
+        working-directory: private-spineshine
+        run: npm test
 
   execute-private-checks:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
