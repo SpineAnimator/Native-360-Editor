@@ -164,6 +164,34 @@ jobs:
         run: npm test
 
 
+  private-public-upload-policy-tests:
+    # Exact parent PR #174 head, checked on a public ephemeral Ubuntu runner only.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpineAnimator/spine-animator-private
+          ref: 537ffb31b1b89e518312272e9ee88828c6406b80
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: private-upload-policy
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: private-upload-policy/package-lock.json
+      - name: Install locked private-source dependencies
+        working-directory: private-upload-policy
+        run: npm ci
+      - name: Run fail-closed public upload policy regressions
+        working-directory: private-upload-policy
+        run: node --test tests/app.test.cjs tests/asset-transport.test.cjs tests/asset-upload-client.test.cjs tests/archive-handler.test.cjs tests/sa-browser-runtime.test.cjs
+      - name: Run complete private repository test suite
+        working-directory: private-upload-policy
+        run: npm test
+
   private-public-assets-security-tests:
     # Public Actions runner; checks both stacked security PRs on their combined final head.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
