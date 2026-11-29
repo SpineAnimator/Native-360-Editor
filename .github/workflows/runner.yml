@@ -257,7 +257,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SpineAnimator/spine-animator-private
-          ref: fc828e25c0e4fe91cfc7560ed66bcba0c4d8901f
+          ref: 0d2f21a704ac982036bb7419bc587e49d68b66ea
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: private-spineshine
           persist-credentials: false
