@@ -18,3 +18,20 @@ Security note: this describes the current default-branch tree only. Older public
 commits and historical Actions logs/artifacts are separate retention surfaces and
 must be audited and purged through repository administration before claiming
 historical cleanup is complete.
+
+## SYMBIOTYC Cloud — Documentation & Integration
+
+### Canonical Documentation
+- [Public API Wiki](https://github.com/SYMBIOTYC/CLOUD)
+- [Public Site](https://symbiotyc.github.io/CLOUD/)
+
+### Component Documentation
+- Public-safe native 360 / Spine Editor validation sector Wiki page: **UNMAPPED** — detailed SA editor-validation evidence is access-controlled.
+- Remediation owner: SpineAnimator CI / product documentation
+- Remediation: publish a public-safe validation contract without licensed Editor details or private runner configuration.
+
+### Ownership
+- Public CI/CD execution wrapper: this repository
+- Private implementation is maintained separately and is not copied into this public repository
+- Public platform contracts: SYMBIOTYC/CLOUD
+- Cross-project inventory: SYMBIOTYC/Ecosystem-Registry
